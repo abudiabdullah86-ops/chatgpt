@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Cyber Security Command Center</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+font-family:'Orbitron',sans-serif;
+}
+
+body{
+
+background:#050505;
+overflow:hidden;
+color:#00ff99;
+
+}
+
+.panel{
+
+background:rgba(0,0,0,.45);
+
+border:1px solid #00ff99;
+
+box-shadow:0 0 15px #00ff99;
+
+backdrop-filter:blur(8px);
+
+}
+
+.glow{
+
+text-shadow:
+0 0 5px #00ff99,
+0 0 15px #00ff99,
+0 0 25px #00ff99;
+
+}
+
+#matrix{
+
+position:fixed;
+
+top:0;
+
+left:0;
+
+width:100%;
+
+height:100%;
+
+z-index:-1;
+
+}
+
+::-webkit-scrollbar{
+
+width:8px;
+
+}
+
+::-webkit-scrollbar-thumb{
+
+background:#00ff99;
+
+}
+
+.emergency{
+
+animation:redFlash .6s infinite;
+
+}
+
+@keyframes redFlash{
+
+0%{
+
+background:#200;
+
+}
+
+50%{
+
+background:#500;
+
+}
+
+100%{
+
+background:#200;
+
+}
+
+}
+
+.fade{
+
+animation:fade .5s;
+
+}
+
+@keyframes fade{
+
+from{
+
+opacity:0;
+
+transform:translateY(15px);
+
+}
+
+to{
+
+opacity:1;
+
+transform:translateY(0);
+
+}
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<canvas id="matrix"></canvas>
+
+<div class="p-5">
+
+<div class="flex justify-between items-center mb-5">
+
+<h1 class="text-4xl glow font-bold">
+
+CYBER SECURITY COMMAND CENTER
+
+</h1>
+
+<div>
+
+<span id="status"
+
+class="bg-green-600 px-4 py-2 rounded">
+
+SERVER ONLINE
+
+</span>
+
+</div>
+
+</div>
+
+<div class="grid lg:grid-cols-3 gap-5">
+
+<!-- Threat Stream -->
+
+<div class="panel rounded-xl p-4">
+
+<h2 class="text-xl mb-3 glow">
+
+LIVE THREAT STREAM
+
+</h2>
+
+<div id="logs"
+
+class="h-96 overflow-y-auto text-sm space-y-2">
+
+</div>
+
+</div>
+
+<!-- Chart -->
+
+<div class="panel rounded-xl p-4">
+
+<h2 class="text-xl mb-3 glow">
+
+SERVER METRICS
+
+</h2>
+
+<canvas id="chart"></canvas>
+
+</div>
+
+<!-- Terminal -->
+
+<div class="panel rounded-xl p-4">
+
+<h2 class="text-xl mb-3 glow">
+
+COMMAND TERMINAL
+
+</h2>
+
+<div id="terminal"
+
+class="bg-black h-72 overflow-y-auto p-2 text-green-400 text-sm mb-3 rounded">
+
+CyberOS v9.8 Loaded...
+
+</div>
+
+<input
+
+id="cmd"
+
+autocomplete="off"
+
+placeholder="Type command..."
+
+class="w-full bg-black border border-green-500 p-2 rounded outline-none">
+
+</div>
+
+</div>
+
+<div class="mt-6 flex justify-center">
+
+<button
+
+id="breach"
+
+class="bg-red-700 hover:bg-red-500 text-white px-10 py-4 rounded-xl text-2xl">
+
+SIMULATE BREACH
+
+</button>
+
+</div>
+
+</div>
+
+<script>
+    /* =====================================================
+   MATRIX BACKGROUND
+===================================================== */
+
+const matrix = document.getElementById("matrix");
+const ctx = matrix.getContext("2d");
+
+function resizeMatrix() {
+    matrix.width = window.innerWidth;
+    matrix.height = window.innerHeight;
+}
+
+resizeMatrix();
+window.addEventListener("resize", resizeMatrix);
+
+const letters =
+"01ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%&@".split("");
+
+const fontSize = 16;
+
+let columns = Math.floor(window.innerWidth / fontSize);
+
+let drops = [];
+
+for (let i = 0; i < columns; i++) {
+    drops[i] = 1;
+}
+
+function drawMatrix() {
+
+    ctx.fillStyle = "rgba(0,0,0,0.05)";
+    ctx.fillRect(0, 0, matrix.width, matrix.height);
+
+    ctx.fillStyle = "#00ff99";
+    ctx.font = fontSize + "px monospace";
+
+    for (let i = 0; i < drops.length; i++) {
+
+        const text =
+            letters[Math.floor(Math.random() * letters.length)];
+
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+        if (
+            drops[i] * fontSize > matrix.height &&
+            Math.random() > 0.975
+        ) {
+            drops[i] = 0;
+        }
+
+        drops[i]++;
+    }
+
+}
+
+setInterval(drawMatrix, 35);
+
+/* =====================================================
+   LIVE THREAT STREAM
+===================================================== */
+
+const logs = document.getElementById("logs");
+
+const attacks = [
+
+"DDoS Flood",
+
+"SQL Injection",
+
+"Brute Force",
+
+"Port Scan",
+
+"Trojan Upload",
+
+"Ransomware",
+
+"Botnet",
+
+"Privilege Escalation",
+
+"SSH Login Attempt",
+
+"XSS Attack",
+
+"Credential Stuffing",
+
+"Remote Exploit"
+
+];
+
+function randomIP(){
+
+return `${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}`;
+
+}
+
+function addThreat(){
+
+const div=document.createElement("div");
+
+div.className="fade";
+
+const attack=attacks[Math.floor(Math.random()*attacks.length)];
+
+const port=Math.floor(Math.random()*60000)+1000;
+
+const time=new Date().toLocaleTimeString();
+
+div.innerHTML=
+`[${time}] <span class="text-red-400">${attack}</span>
+detected from
+<span class="text-cyan-400">${randomIP()}</span>
+:${port}`;
+
+logs.appendChild(div);
+
+logs.scrollTop=logs.scrollHeight;
+
+while(logs.children.length>70){
+
+logs.removeChild(logs.firstChild);
+
+}
+
+}
+
+setInterval(addThreat,1200);
+
+for(let i=0;i<15;i++){
+
+addThreat();
+
+}
+
+/* =====================================================
+   SERVER METRICS CHART
+===================================================== */
+
+const chartCtx=document
+.getElementById("chart")
+.getContext("2d");
+
+const cpu=[];
+const ram=[];
+const net=[];
+const labels=[];
+
+for(let i=0;i<20;i++){
+
+cpu.push(20+Math.random()*50);
+
+ram.push(30+Math.random()*40);
+
+net.push(15+Math.random()*70);
+
+labels.push("");
+
+}
+
+const metricsChart=new Chart(chartCtx,{
+
+type:"line",
+
+data:{
+
+labels:labels,
+
+datasets:[
+
+{
+
+label:"CPU",
+
+data:cpu,
+
+borderColor:"#00ff99",
+
+tension:.35,
+
+borderWidth:2
+
+},
+
+{
+
+label:"RAM",
+
+data:ram,
+
+borderColor:"#00aaff",
+
+tension:.35,
+
+borderWidth:2
+
+},
+
+{
+
+label:"NETWORK",
+
+data:net,
+
+borderColor:"#ff4444",
+
+tension:.35,
+
+borderWidth:2
+
+}
+
+]
+
+},
+
+options:{
+
+responsive:true,
+
+animation:false,
+
+plugins:{
+
+legend:{
+
+labels:{
+
+color:"white"
+
+}
+
+}
+
+},
+
+scales:{
+
+x:{
+
+ticks:{color:"#00ff99"}
+
+},
+
+y:{
+
+min:0,
+
+max:100,
+
+ticks:{color:"#00ff99"}
+
+}
+
+}
+
+}
+
+});
+
+function nextValue(last){
+
+let value=last+(Math.random()*18-9);
+
+if(value<5)value=5;
+
+if(value>100)value=100;
+
+return Math.round(value);
+
+}
+
+setInterval(()=>{
+
+cpu.push(nextValue(cpu[cpu.length-1]));
+ram.push(nextValue(ram[ram.length-1]));
+net.push(nextValue(net[net.length-1]));
+
+cpu.shift();
+ram.shift();
+net.shift();
+
+metricsChart.update();
+
+},1000);
+
+/* =====================================================
+   END PART 2
+===================================================== */
+/* =====================================================
+   INTERACTIVE TERMINAL
+===================================================== */
+
+const terminal = document.getElementById("terminal");
+const cmd = document.getElementById("cmd");
+
+let history = [];
+let historyIndex = 0;
+
+function print(text, color = "#00ff99") {
+    const line = document.createElement("div");
+    line.style.color = color;
+    line.innerHTML = text;
+    terminal.appendChild(line);
+    terminal.scrollTop = terminal.scrollHeight;
+}
+
+function prompt(command) {
+    print(`<span style="color:#00ffff">root@CyberOS</span>:~$ ${command}`);
+}
+
+print("System Ready.");
+print("Type <b>help</b> to list commands.");
+print("--------------------------------");
+
+/* ==========================
+   SCAN ANIMATION
+========================== */
+
+function fakeScan() {
+
+    let percent = 0;
+
+    const bar = document.createElement("div");
+    bar.style.marginTop = "10px";
+    bar.style.marginBottom = "10px";
+
+    terminal.appendChild(bar);
+
+    const timer = setInterval(() => {
+
+        percent += Math.floor(Math.random() * 8) + 2;
+
+        if (percent > 100)
+            percent = 100;
+
+        bar.innerHTML =
+            `[${"#".repeat(percent / 5).padEnd(20, "-")}] ${percent}%`;
+
+        terminal.scrollTop = terminal.scrollHeight;
+
+        if (percent >= 100) {
+
+            clearInterval(timer);
+
+            print(
+                "✔ Scan Completed",
+                "#00ffff"
+            );
+
+            print(
+                "Hosts Found : " +
+                (10 + Math.floor(Math.random() * 120))
+            );
+
+            print(
+                "Open Ports : " +
+                (5 + Math.floor(Math.random() * 30))
+            );
+
+            print(
+                "Threat Level : MEDIUM",
+                "#ff4444"
+            );
+
+            print("--------------------------------");
+        }
+
+    }, 120);
+
+}
+
+/* ==========================
+   HELP
+========================== */
+
+function help() {
+
+    print("");
+
+    print("Available Commands", "#00ffff");
+
+    print("--------------------------------");
+
+    print("help      -> Show command list");
+
+    print("scan      -> Scan network");
+
+    print("status    -> Display server metrics");
+
+    print("logs      -> Show threat statistics");
+
+    print("clear     -> Clear terminal");
+
+    print("about     -> About simulator");
+
+    print("");
+
+}
+
+/* ==========================
+   STATUS
+========================== */
+
+function status() {
+
+    const cpuNow =
+        cpu[cpu.length - 1].toFixed(0);
+
+    const ramNow =
+        ram[ram.length - 1].toFixed(0);
+
+    const netNow =
+        net[net.length - 1].toFixed(0);
+
+    print("");
+
+    print("SERVER STATUS", "#00ffff");
+
+    print("---------------------");
+
+    print("CPU : " + cpuNow + "%");
+
+    print("RAM : " + ramNow + "%");
+
+    print("NETWORK : " + netNow + "%");
+
+    print("Firewall : ACTIVE");
+
+    print("IDS : RUNNING");
+
+    print("");
+
+}
+
+/* ==========================
+   LOGS
+========================== */
+
+function logInfo() {
+
+    print("");
+
+    print("Threat Statistics", "#00ffff");
+
+    print("---------------------");
+
+    print(
+        "Current Logs : " +
+        logs.children.length
+    );
+
+    print(
+        "Monitoring : ENABLED"
+    );
+
+    print(
+        "Packet Filter : ACTIVE"
+    );
+
+    print("");
+
+}
+
+/* ==========================
+   ABOUT
+========================== */
+
+function about(){
+
+print("");
+
+print("Cyber Security Command Center");
+
+print("Version : 1.0");
+
+print("Frontend : HTML + Tailwind + Vanilla JS");
+
+print("Realtime Monitoring Simulator");
+
+print("");
+
+}
+
+/* ==========================
+   COMMAND EXECUTOR
+========================== */
+
+function execute(command){
+
+command=command.trim().toLowerCase();
+
+prompt(command);
+
+switch(command){
+
+case "help":
+
+help();
+
+break;
+
+case "scan":
+
+fakeScan();
+
+break;
+
+case "status":
+
+status();
+
+break;
+
+case "logs":
+
+logInfo();
+
+break;
+
+case "about":
+
+about();
+
+break;
+
+case "clear":
+
+terminal.innerHTML="";
+
+break;
+
+case "":
+
+break;
+
+default:
+
+print(
+"Unknown command : "+command,
+"#ff4444"
+);
+
+print(
+"Type help"
+);
+
+}
+
+}
+
+/* ==========================
+   INPUT
+========================== */
+
+cmd.addEventListener("keydown",function(e){
+
+if(e.key==="Enter"){
+
+history.push(cmd.value);
+
+historyIndex=history.length;
+
+execute(cmd.value);
+
+cmd.value="";
+
+}
+
+if(e.key==="ArrowUp"){
+
+e.preventDefault();
+
+if(historyIndex>0){
+
+historyIndex--;
+
+cmd.value=history[historyIndex];
+
+}
+
+}
+
+if(e.key==="ArrowDown"){
+
+e.preventDefault();
+
+if(historyIndex<history.length-1){
+
+historyIndex++;
+
+cmd.value=history[historyIndex];
+
+}else{
+
+cmd.value="";
+
+}
+
+}
+
+});
+
+/* =====================================================
+   END PART 3
+===================================================== */
+/* =====================================================
+   EMERGENCY BREACH MODE
+===================================================== */
+
+const breachBtn = document.getElementById("breach");
+const statusBox = document.getElementById("status");
+
+let breachMode = false;
+let threatInterval = null;
+
+/* =====================================================
+   ALERT OVERLAY
+===================================================== */
+
+const alertBox = document.createElement("div");
+
+alertBox.id = "alertBox";
+
+alertBox.style.position = "fixed";
+alertBox.style.top = "0";
+alertBox.style.left = "0";
+alertBox.style.width = "100%";
+alertBox.style.height = "100%";
+alertBox.style.background = "rgba(120,0,0,.88)";
+alertBox.style.display = "none";
+alertBox.style.alignItems = "center";
+alertBox.style.justifyContent = "center";
+alertBox.style.flexDirection = "column";
+alertBox.style.fontSize = "45px";
+alertBox.style.fontWeight = "bold";
+alertBox.style.color = "#fff";
+alertBox.style.zIndex = "99999";
+alertBox.style.textAlign = "center";
+
+alertBox.innerHTML = `
+<div style="animation:pulse 1s infinite">
+⚠ SECURITY BREACH DETECTED ⚠
+</div>
+
+<div style="font-size:18px;margin-top:20px;">
+Unauthorized intrusion detected.
+Emergency protocol activated.
+</div>
+`;
+
+document.body.appendChild(alertBox);
+
+/* =====================================================
+   BEEP SOUND
+===================================================== */
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function beep(){
+
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+
+osc.frequency.value = 700;
+osc.type = "square";
+
+gain.gain.value = 0.05;
+
+osc.start();
+
+setTimeout(()=>{
+osc.stop();
+},180);
+
+}
+
+/* =====================================================
+   FAST THREAT MODE
+===================================================== */
+
+function fastThreat(){
+
+addThreat();
+
+}
+
+/* =====================================================
+   EMERGENCY START
+===================================================== */
+
+function activateBreach(){
+
+breachMode = true;
+
+document.body.classList.add("emergency");
+
+statusBox.innerHTML = "SERVER CRITICAL";
+
+statusBox.className =
+"bg-red-700 px-4 py-2 rounded animate-pulse";
+
+alertBox.style.display = "flex";
+
+breachBtn.innerHTML = "RESET SYSTEM";
+
+breachBtn.classList.remove("bg-red-700");
+
+breachBtn.classList.add("bg-green-700");
+
+print("");
+
+print("######## ALERT ########","#ff4444");
+print("System Under Attack","#ff4444");
+print("Emergency Protocol Enabled","#ff4444");
+print("");
+
+for(let i=0;i<cpu.length;i++){
+
+cpu[i]=95+Math.random()*5;
+ram[i]=92+Math.random()*8;
+net[i]=95+Math.random()*5;
+
+}
+
+metricsChart.update();
+
+clearInterval(threatInterval);
+
+threatInterval = setInterval(fastThreat,200);
+
+const siren = setInterval(()=>{
+
+if(!breachMode){
+
+clearInterval(siren);
+return;
+
+}
+
+beep();
+
+},800);
+
+}
+
+/* =====================================================
+   RESET
+===================================================== */
+
+function deactivateBreach(){
+
+breachMode = false;
+
+document.body.classList.remove("emergency");
+
+statusBox.innerHTML = "SERVER ONLINE";
+
+statusBox.className =
+"bg-green-600 px-4 py-2 rounded";
+
+alertBox.style.display = "none";
+
+breachBtn.innerHTML = "SIMULATE BREACH";
+
+breachBtn.classList.remove("bg-green-700");
+
+breachBtn.classList.add("bg-red-700");
+
+print("");
+
+print("System Restored","#00ff99");
+
+print("");
+
+clearInterval(threatInterval);
+
+threatInterval = setInterval(addThreat,1200);
+
+}
+
+/* =====================================================
+   BUTTON
+===================================================== */
+
+breachBtn.onclick=function(){
+
+if(!breachMode){
+
+activateBreach();
+
+}else{
+
+deactivateBreach();
+
+}
+
+};
+
+/* =====================================================
+   START NORMAL THREAT TIMER
+===================================================== */
+
+threatInterval = setInterval(addThreat,1200);
+
+/* =====================================================
+   END PART 4
+===================================================== */
+/* =====================================================
+   DASHBOARD WIDGETS
+===================================================== */
+
+// Panel Info
+const infoPanel = document.createElement("div");
+
+infoPanel.className =
+"fixed bottom-5 left-5 panel rounded-xl p-4 text-sm";
+
+infoPanel.style.width = "260px";
+
+infoPanel.innerHTML = `
+
+<div class="text-cyan-400 mb-2">
+SYSTEM INFORMATION
+</div>
+
+<div id="clock">
+--:--:--
+</div>
+
+<hr class="my-2 border-green-500">
+
+<div>
+CPU :
+<span id="cpuValue">0%</span>
+</div>
+
+<div>
+RAM :
+<span id="ramValue">0%</span>
+</div>
+
+<div>
+NETWORK :
+<span id="netValue">0%</span>
+</div>
+
+<hr class="my-2 border-green-500">
+
+<div>
+Threat Level :
+<span id="level" class="text-green-400">
+LOW
+</span>
+</div>
+
+`;
+
+document.body.appendChild(infoPanel);
+
+/* =====================================================
+   DIGITAL CLOCK
+===================================================== */
+
+function updateClock(){
+
+const d = new Date();
+
+document.getElementById("clock").innerHTML =
+d.toLocaleTimeString();
+
+}
+
+setInterval(updateClock,1000);
+
+updateClock();
+
+/* =====================================================
+   LIVE METRICS
+===================================================== */
+
+setInterval(()=>{
+
+const c = cpu[cpu.length-1].toFixed(0);
+
+const r = ram[ram.length-1].toFixed(0);
+
+const n = net[net.length-1].toFixed(0);
+
+document.getElementById("cpuValue").innerHTML = c+"%";
+
+document.getElementById("ramValue").innerHTML = r+"%";
+
+document.getElementById("netValue").innerHTML = n+"%";
+
+const lvl = document.getElementById("level");
+
+if(breachMode){
+
+lvl.innerHTML="CRITICAL";
+lvl.className="text-red-500";
+
+}else if(c>75){
+
+lvl.innerHTML="HIGH";
+lvl.className="text-yellow-400";
+
+}else{
+
+lvl.innerHTML="LOW";
+lvl.className="text-green-400";
+
+}
+
+},500);
+
+/* =====================================================
+   RANDOM HACKER MESSAGES
+===================================================== */
+
+const messages=[
+
+"Firewall Updated",
+
+"Encrypting Traffic",
+
+"Monitoring Packets",
+
+"DNS Lookup Completed",
+
+"AI Defender Active",
+
+"Zero-Day Scan Running",
+
+"IPS Rules Reloaded",
+
+"VPN Tunnel Established",
+
+"Quantum Encryption Enabled",
+
+"Proxy Chain Connected"
+
+];
+
+setInterval(()=>{
+
+print(
+
+messages[Math.floor(Math.random()*messages.length)],
+
+"#00ffaa"
+
+);
+
+},12000);
+
+/* =====================================================
+   AUTO STATUS CHECK
+===================================================== */
+
+setInterval(()=>{
+
+if(!breachMode){
+
+const c = cpu[cpu.length-1];
+
+if(c>90){
+
+print(
+
+"WARNING : CPU OVERLOAD",
+
+"#ffaa00"
+
+);
+
+}
+
+}
+
+},7000);
+
+/* =====================================================
+   STARTUP MESSAGE
+===================================================== */
+
+setTimeout(()=>{
+
+print("");
+
+print("Cyber Security Command Center Ready","#00ffff");
+
+print("Realtime Monitoring Enabled");
+
+print("AI Threat Detection Active");
+
+print("Waiting for Commands...");
+
+print("");
+
+},1000);
+
+/* =====================================================
+   END
+===================================================== */
+</script>
+
+</body>
+</html>
